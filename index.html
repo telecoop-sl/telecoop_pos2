@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>TELECOOP POS 2 — Payment Portal</title>
-  <link rel="stylesheet" href="styles.css?v=20261205-7" />
+  <link rel="stylesheet" href="styles.css?v=20261205-9" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -228,10 +228,10 @@
           <span id="submit-label">Submit Payment &amp; Issue Receipt</span>
         </button>
 
-        <!-- Account Receipts Drawer (Live Synced to Selected Member) -->
+        <!-- Account Receipts Drawer (Live Synced to Selected Member & Year) -->
         <section id="history-section" class="history-section hidden" aria-label="Account Receipts">
           <div class="history-head">
-            <span class="history-title">Account Receipts (<span id="history-count">0</span>)</span>
+            <span class="history-title">Account Receipts — <span id="history-year">2026</span> (<span id="history-count">0</span>)</span>
             <span id="history-sub" class="history-sub">Synced with POS2_Receipts</span>
           </div>
           <div id="history-list" class="history-list"></div>
@@ -272,11 +272,24 @@
       </div>
     </div>
 
+    <!-- MODAL: SKIPPED UNPAID MONTH CONFIRMATION -->
+    <div id="month-confirm-modal" class="overlay-modal overlay-confirm hidden" role="dialog" aria-modal="true" aria-labelledby="month-confirm-title">
+      <div class="confirm-dialog">
+        <div class="confirm-icon" aria-hidden="true">!</div>
+        <h3 id="month-confirm-title" class="confirm-title">Confirm this month to Eron</h3>
+        <p id="month-confirm-detail" class="confirm-detail">Unpaid gap month detected.</p>
+        <div class="confirm-actions">
+          <button id="btn-confirm-cancel" type="button" class="btn-action btn-muted">Cancel</button>
+          <button id="btn-confirm-proceed" type="button" class="btn-action btn-cyan">Confirm</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <script src="config.js?v=20261205-7"></script>
-  <script src="logic.js?v=20261205-7"></script>
-  <script src="receipt.js?v=20261205-7"></script>
-  <script src="app.js?v=20261205-7"></script>
+  <script src="config.js?v=20261205-9"></script>
+  <script src="logic.js?v=20261205-9"></script>
+  <script src="receipt.js?v=20261205-9"></script>
+  <script src="app.js?v=20261205-9"></script>
 </body>
 </html>

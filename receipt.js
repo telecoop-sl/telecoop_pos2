@@ -32,9 +32,6 @@
 
     const receivedDisplay = formatDateDisplay(receipt);
     const amountDisplay = formatAmountDisplay(receipt);
-    const remarksHtml = receipt.remarks
-      ? `<div class="rcpt-row"><span>Remarks :</span><span class="rcpt-bold">${escapeHtml(receipt.remarks)}</span></div>`
-      : '';
 
     containerEl.innerHTML = `
       <div class="rcpt-paper">
@@ -50,8 +47,7 @@
         <div class="rcpt-row"><span>Plan :</span><span>${escapeHtml(receipt.membershipLevel)}</span></div>
         <div class="rcpt-row"><span>Billing Period :</span><span>${escapeHtml(receipt.month + ' ' + receipt.year)}</span></div>
         <div class="rcpt-row"><span>Due Date :</span><span>${escapeHtml(receipt.dueDate)}</span></div>
-        <div class="rcpt-row"><span>Mode :</span><span>CASH</span></div>
-        ${remarksHtml}
+        <div class="rcpt-row"><span>Mode of Payment :</span><span>CASH</span></div>
         <div class="rcpt-divider"></div>
         <div class="rcpt-row rcpt-total"><span>AMOUNT PAID :</span><span>${escapeHtml(amountDisplay)}</span></div>
         <div class="rcpt-double-divider"></div>
@@ -103,7 +99,7 @@
     const maxNameWidth = width - padX * 2 - 80;
     const nameLines = wrapTextLines(mCtx, receipt.fullname, maxNameWidth);
 
-    const extraRows = (receipt.remarks ? 1 : 0) + (nameLines.length - 1);
+    const extraRows = nameLines.length - 1;
     const height = 430 + extraRows * lineH;
 
     const canvas = document.createElement('canvas');
@@ -189,10 +185,7 @@
     drawKV('Plan :', receipt.membershipLevel, false);
     drawKV('Billing Period :', receipt.month + ' ' + receipt.year, false);
     drawKV('Due Date :', receipt.dueDate, false);
-    drawKV('Mode :', 'CASH', false);
-    if (receipt.remarks) {
-      drawKV('Remarks :', receipt.remarks, true);
-    }
+    drawKV('Mode of Payment :', 'CASH', false);
 
     drawDashed(false);
     y += 2;

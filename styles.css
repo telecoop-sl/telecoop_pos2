@@ -732,6 +732,17 @@ button, input, select, a, .app-shell {
   text-align: center;
 }
 
+.search-section-header {
+  padding: 8px 14px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--red);
+  background: #fafafa;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 /* Member Details Card */
 .member-card {
   border-radius: 18px;
@@ -1203,6 +1214,76 @@ input[type="date"].date-native {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.03em;
+}
+
+.warn-pill {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.14);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  color: var(--red-dark);
+  font-size: 12px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.overlay-confirm {
+  z-index: 75;
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 22px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-strong);
+  padding: 22px 18px 18px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(10, 10, 10, 0.4);
+}
+
+.confirm-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: rgba(220, 38, 38, 0.12);
+  border: 2px solid var(--red);
+  color: var(--red);
+  font-size: 24px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirm-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-black);
+}
+
+.confirm-detail {
+  margin: 8px 0 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-muted {
+  background: var(--bg-muted);
+  color: var(--text-black);
+  border: 1px solid var(--border-strong);
 }
 
 /* ========================

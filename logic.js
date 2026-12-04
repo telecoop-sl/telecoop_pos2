@@ -235,6 +235,77 @@
   }
 
   /**
+   * Returns top N searchable members ordered by Date of Install (latest to oldest).
+   */
+  function getRecentInstallSuggestions(members, count) {
+    const limit = typeof count === 'number' && count > 0 ? count : 3;
+    if (!Array.isArray(members)) return [];
+
+    function parseInstallTime(val) {
+      if (!val) return -Infinity;
+      const ymd = extractCalendarYMD(val);
+      if (ymd) return Date.UTC(ymd.year, ymd.monthIndex, ymd.day);
+      const t = Date.parse(String(val));
+      return Number.isFinite(t) ? t : -Infinity;
+    }
+
+    return members
+      .filter((m) => m && isAllowedStatus(m.status))
+      .map((m, idx) => ({ member: m, ts: parseInstallTime(m.dateOfInstall), idx: idx }))
+      .sort((a, b) => {
+        if (b.ts !== a.ts) return b.ts - a.ts;
+        return b.idx - a.idx;
+      })
+      .slice(0, limit)
+      .map((x) => x.member);
+  }
+
+  /**
+   * Returns true if a month is UNPAID and falls strictly before a later PAID month
+   * in the same year (an unpaid gap month that requires confirmation to Eron).
+   */
+  function isSkippedUnpaidMonth(paidMap, accountNumber, year, monthName) {
+    if (!paidMap || !accountNumber || !year || !monthName) return false;
+    if (isMonthPaid(paidMap, accountNumber, year, monthName)) return false;
+
+    const targetIdx = MONTHS.findIndex(
+      (m) => m.toLowerCase() === String(monthName).trim().toLowerCase()
+    );
+    if (targetIdx < 0) return false;
+
+    const acctKey = String(accountNumber).trim();
+    const yearKey = String(year).trim();
+    const paidList = paidMap[acctKey] && Array.isArray(paidMap[acctKey][yearKey])
+      ? paidMap[acctKey][yearKey]
+      : [];
+
+    let maxPaidIdx = -1;
+    for (let i = 0; i < paidList.length; i++) {
+      const idx = MONTHS.findIndex(
+        (m) => m.toLowerCase() === String(paidList[i] || '').trim().toLowerCase()
+      );
+      if (idx > maxPaidIdx) maxPaidIdx = idx;
+    }
+
+    return maxPaidIdx > -1 && targetIdx < maxPaidIdx;
+  }
+
+  /**
+   * Filters a list of receipts strictly by accountNumber and selected year.
+   */
+  function filterReceiptsByAccountAndYear(receipts, accountNumber, year) {
+    if (!Array.isArray(receipts) || !accountNumber) return [];
+    const acct = String(accountNumber).trim();
+    const yr = String(year || '').trim();
+    return receipts.filter((r) => {
+      if (!r) return false;
+      if (String(r.accountNumber || '').trim() !== acct) return false;
+      if (yr && String(r.year || '').trim() !== yr) return false;
+      return true;
+    });
+  }
+
+  /**
    * Sanitizes a string for Drive / filesystem filenames and formats:
    * "<receiptNo> - <accountNumber> - <fullname> - <month> <year>.png"
    */
@@ -275,6 +346,9 @@
     formatReceiptDate: formatReceiptDate,
     getTodayISO: getTodayISO,
     getDefaultYear: getDefaultYear,
+    getRecentInstallSuggestions: getRecentInstallSuggestions,
+    isSkippedUnpaidMonth: isSkippedUnpaidMonth,
+    filterReceiptsByAccountAndYear: filterReceiptsByAccountAndYear,
     buildReceiptFileName: buildReceiptFileName,
     stripDataUrlPrefix: stripDataUrlPrefix
   };
