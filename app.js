@@ -185,10 +185,31 @@
   let pinBuffer = '';
   let pinBusy = false;
 
+  function setPinVisualState(mode) {
+    const dots = $('pin-dots');
+    const anim = $('pin-status-anim');
+    anim.classList.remove('state-loading', 'state-success', 'state-error');
+
+    if (mode === 'dots') {
+      anim.classList.add('hidden');
+      dots.classList.remove('hidden');
+      return;
+    }
+
+    dots.classList.add('hidden');
+    anim.classList.remove('hidden');
+    // Force reflow so SVG draw animations replay cleanly on repeated attempts
+    void anim.offsetWidth;
+    if (mode === 'loading') anim.classList.add('state-loading');
+    else if (mode === 'success') anim.classList.add('state-success');
+    else if (mode === 'error') anim.classList.add('state-error');
+  }
+
   function showPinScreen() {
     pinBuffer = '';
     pinBusy = false;
     renderPinDots();
+    setPinVisualState('dots');
     $('pin-error').textContent = '';
     $('pin-subtitle').textContent = isDemoMode
       ? 'Enter 4-digit POS 2 PIN to unlock (demo: 0000)'
@@ -225,24 +246,30 @@
 
     if (pinBuffer.length === 4) {
       pinBusy = true;
-      $('pin-subtitle').textContent = 'Verifying PIN & loading members...';
+      setPinVisualState('loading');
+      $('pin-subtitle').textContent = 'Verifying PIN...';
       try {
         const data = await callApi('bootstrap', { pin: pinBuffer });
         sessionStorage.setItem(SESSION_PIN_KEY, pinBuffer);
         applyBootstrapData(pinBuffer, data);
-        showFormScreen();
+        setPinVisualState('success');
+        $('pin-subtitle').textContent = 'PIN verified';
+        setTimeout(() => {
+          showFormScreen();
+          pinBusy = false;
+        }, 550);
       } catch (err) {
-        $('pin-dots').classList.add('shake');
+        setPinVisualState('error');
         $('pin-error').textContent = err.message || 'Incorrect PIN.';
         $('pin-subtitle').textContent = isDemoMode
           ? 'Enter 4-digit POS 2 PIN to unlock (demo: 0000)'
           : 'Enter 4-digit POS 2 PIN to unlock';
         setTimeout(() => {
-          $('pin-dots').classList.remove('shake');
           pinBuffer = '';
           renderPinDots();
+          setPinVisualState('dots');
           pinBusy = false;
-        }, 420);
+        }, 780);
       }
     }
   }
@@ -430,24 +457,6 @@
     const amt = Number($('field-amount').value);
     const rcv = $('field-received-date').value;
     const member = state.selectedMember;
-
-    const remarksEl = $('remarks-preview');
-    if (!member || !state.selectedMonth) {
-      remarksEl.textContent = '—';
-      remarksEl.className = 'status-pill status-idle';
-    } else {
-      const rem = Logic.computeRemarks(member.dueDate, state.selectedMonth, yr, new Date());
-      if (rem === 'Delayed') {
-        remarksEl.textContent = 'Delayed';
-        remarksEl.className = 'status-pill status-delayed';
-      } else if (rem === 'Advanced') {
-        remarksEl.textContent = 'Advanced';
-        remarksEl.className = 'status-pill status-advanced';
-      } else {
-        remarksEl.textContent = 'Blank (On Time / >7d Early)';
-        remarksEl.className = 'status-pill status-active';
-      }
-    }
 
     const isPaid = member && state.selectedMonth
       ? Logic.isMonthPaid(state.paidMap, member.accountNumber, yr, state.selectedMonth)
@@ -760,6 +769,13 @@
         btn.disabled = false;
       }
     });
+    document.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+    }, { passive: false });
   }
 
   bindEvents();

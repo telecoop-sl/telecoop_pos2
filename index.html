@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -55,11 +55,21 @@
       </div>
 
       <div class="pin-dots-wrap">
-        <div id="pin-dots" class="pin-dots" aria-live="polite">
-          <span class="pin-dot"></span>
-          <span class="pin-dot"></span>
-          <span class="pin-dot"></span>
-          <span class="pin-dot"></span>
+        <div class="pin-status-slot">
+          <div id="pin-dots" class="pin-dots" aria-live="polite">
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+          </div>
+          <div id="pin-status-anim" class="pin-status-anim hidden" aria-live="polite" aria-label="PIN verification status">
+            <svg viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <circle class="pin-anim-circle" cx="26" cy="26" r="22" stroke-width="3.5" stroke-linecap="round" />
+              <path class="pin-anim-check" d="M15.5 27l7 7 14-15" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path class="pin-anim-x1" d="M18 18l16 16" stroke-width="3.5" stroke-linecap="round" />
+              <path class="pin-anim-x2" d="M34 18l-16 16" stroke-width="3.5" stroke-linecap="round" />
+            </svg>
+          </div>
         </div>
         <p id="pin-error" class="pin-error" role="alert"></p>
       </div>
@@ -184,34 +194,28 @@
           </div>
         </div>
 
-        <!-- Received Date & Amount -->
-        <div class="row-2col">
-          <div class="col-6">
-            <label for="field-received-date" class="field-label">Received Date</label>
-            <input id="field-received-date" type="date" class="input-control" required />
-          </div>
-          <div class="col-6">
-            <label for="field-amount" class="field-label">Amount (₱)</label>
-            <div class="currency-wrap">
-              <span class="currency-prefix">₱</span>
-              <input
-                id="field-amount"
-                type="number"
-                inputmode="decimal"
-                step="0.01"
-                min="1"
-                placeholder="0.00"
-                class="input-control input-currency"
-                required
-              />
-            </div>
-          </div>
+        <!-- Received Date -->
+        <div class="field-group">
+          <label for="field-received-date" class="field-label">Received Date</label>
+          <input id="field-received-date" type="date" class="input-control" required />
         </div>
 
-        <!-- Auto Remarks Live Preview -->
-        <div class="remarks-bar">
-          <span class="remarks-label">Auto Remarks (Backend)</span>
-          <span id="remarks-preview" class="status-pill status-idle">—</span>
+        <!-- Amount (below Received Date) -->
+        <div class="field-group">
+          <label for="field-amount" class="field-label">Amount (₱)</label>
+          <div class="currency-wrap">
+            <span class="currency-prefix">₱</span>
+            <input
+              id="field-amount"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="1"
+              placeholder="0.00"
+              class="input-control input-currency"
+              required
+            />
+          </div>
         </div>
 
         <!-- Inline Error Alert -->

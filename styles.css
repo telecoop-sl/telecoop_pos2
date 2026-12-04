@@ -32,6 +32,11 @@ html, body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  touch-action: manipulation;
+}
+
+button, input, select, a, .app-shell {
+  touch-action: manipulation;
 }
 
 .hidden {
@@ -274,7 +279,14 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+.pin-status-slot {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pin-dots {
@@ -291,6 +303,93 @@ html, body {
   25% { transform: translateX(-8px); }
   50% { transform: translateX(8px); }
   75% { transform: translateX(-5px); }
+}
+
+.pin-status-anim {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-status-anim svg {
+  width: 52px;
+  height: 52px;
+  overflow: visible;
+}
+
+.pin-anim-circle {
+  fill: transparent;
+  stroke: var(--red);
+  stroke-dasharray: 96 44;
+  stroke-dashoffset: 0;
+  transform-origin: 26px 26px;
+  transition: stroke 0.25s ease, fill 0.25s ease, stroke-dasharray 0.28s ease;
+}
+
+.pin-anim-check {
+  stroke: var(--emerald);
+  stroke-dasharray: 34;
+  stroke-dashoffset: 34;
+  opacity: 0;
+}
+
+.pin-anim-x1,
+.pin-anim-x2 {
+  stroke: var(--red);
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  opacity: 0;
+}
+
+.pin-status-anim.state-loading svg {
+  animation: spin 0.75s linear infinite;
+}
+
+.pin-status-anim.state-success svg {
+  animation: popScale 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pin-status-anim.state-success .pin-anim-circle {
+  stroke: var(--emerald);
+  fill: rgba(5, 150, 105, 0.12);
+  stroke-dasharray: 140 0;
+}
+
+.pin-status-anim.state-success .pin-anim-check {
+  opacity: 1;
+  animation: drawStroke 0.3s ease 0.08s forwards;
+}
+
+.pin-status-anim.state-error svg {
+  animation: shakeX 0.38s ease;
+}
+
+.pin-status-anim.state-error .pin-anim-circle {
+  stroke: var(--red);
+  fill: rgba(220, 38, 38, 0.12);
+  stroke-dasharray: 140 0;
+}
+
+.pin-status-anim.state-error .pin-anim-x1 {
+  opacity: 1;
+  animation: drawStroke 0.2s ease 0.05s forwards;
+}
+
+.pin-status-anim.state-error .pin-anim-x2 {
+  opacity: 1;
+  animation: drawStroke 0.2s ease 0.16s forwards;
+}
+
+@keyframes drawStroke {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes popScale {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
 }
 
 .pin-dot {
@@ -521,7 +620,7 @@ html, body {
   background: var(--bg-white);
   color: var(--text-black);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -780,7 +879,7 @@ html, body {
 
 input[type="date"].input-control {
   color-scheme: light;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .currency-wrap {
