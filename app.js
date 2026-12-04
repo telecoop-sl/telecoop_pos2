@@ -246,10 +246,16 @@
 
     if (pinBuffer.length === 4) {
       pinBusy = true;
+      const verifyStart = Date.now();
+      const MIN_SPIN_MS = 450;
       setPinVisualState('loading');
       $('pin-subtitle').textContent = 'Verifying PIN...';
       try {
         const data = await callApi('bootstrap', { pin: pinBuffer });
+        const elapsed = Date.now() - verifyStart;
+        if (elapsed < MIN_SPIN_MS) {
+          await new Promise((r) => setTimeout(r, MIN_SPIN_MS - elapsed));
+        }
         sessionStorage.setItem(SESSION_PIN_KEY, pinBuffer);
         applyBootstrapData(pinBuffer, data);
         setPinVisualState('success');
@@ -257,8 +263,12 @@
         setTimeout(() => {
           showFormScreen();
           pinBusy = false;
-        }, 550);
+        }, 650);
       } catch (err) {
+        const elapsed = Date.now() - verifyStart;
+        if (elapsed < MIN_SPIN_MS) {
+          await new Promise((r) => setTimeout(r, MIN_SPIN_MS - elapsed));
+        }
         setPinVisualState('error');
         $('pin-error').textContent = err.message || 'Incorrect PIN.';
         $('pin-subtitle').textContent = isDemoMode
@@ -269,7 +279,7 @@
           renderPinDots();
           setPinVisualState('dots');
           pinBusy = false;
-        }, 780);
+        }, 850);
       }
     }
   }
@@ -747,8 +757,13 @@
     $('btn-lock').addEventListener('click', () => {
       sessionStorage.removeItem(SESSION_PIN_KEY);
       state.pin = '';
-      clearMemberSelection();
+      $('month-sheet').classList.add('hidden');
+      $('receipt-modal').classList.add('hidden');
+      $('search-results').classList.add('hidden');
       showPinScreen();
+      try {
+        clearMemberSelection();
+      } catch (_) {}
     });
 
     $('btn-refresh').addEventListener('click', async () => {
