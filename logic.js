@@ -261,10 +261,14 @@
   }
 
   /**
-   * Returns true if a month is UNPAID and falls strictly before a later PAID month
-   * in the same year (an unpaid gap month that requires confirmation to Eron).
+   * Returns true if a month is UNPAID and should show the '!' warning pill
+   * ("Confirm this month to Eron"):
+   *   1. Unpaid gap strictly before a later PAID month in the same year
+   *      (e.g., Jan-Feb Paid, Mar-May unpaid, Jun Paid -> Mar/Apr/May flagged), OR
+   *   2. More than 3 months vacant (4+ unpaid months) after the last paid month
+   *      up through the current month (indicating the account may be disconnected).
    */
-  function isSkippedUnpaidMonth(paidMap, accountNumber, year, monthName) {
+  function isSkippedUnpaidMonth(paidMap, accountNumber, year, monthName, referenceDate) {
     if (!paidMap || !accountNumber || !year || !monthName) return false;
     if (isMonthPaid(paidMap, accountNumber, year, monthName)) return false;
 
@@ -273,8 +277,9 @@
     );
     if (targetIdx < 0) return false;
 
+    const yr = Number(year);
     const acctKey = String(accountNumber).trim();
-    const yearKey = String(year).trim();
+    const yearKey = String(yr);
     const paidList = paidMap[acctKey] && Array.isArray(paidMap[acctKey][yearKey])
       ? paidMap[acctKey][yearKey]
       : [];
@@ -287,7 +292,22 @@
       if (idx > maxPaidIdx) maxPaidIdx = idx;
     }
 
-    return maxPaidIdx > -1 && targetIdx < maxPaidIdx;
+    // Rule 1: Unpaid gap before a later paid month in the same year
+    if (maxPaidIdx > -1 && targetIdx < maxPaidIdx) {
+      return true;
+    }
+
+    // Rule 2: More than 3 months vacant up to current month (likely disconnected)
+    const ref = extractCalendarYMD(referenceDate || new Date());
+    if (!ref || !Number.isFinite(yr) || yr > ref.year) {
+      return false;
+    }
+
+    const upToIdx = yr < ref.year ? 11 : ref.monthIndex;
+    const firstUnpaidIdx = maxPaidIdx + 1;
+    const vacantCount = upToIdx - firstUnpaidIdx + 1;
+
+    return vacantCount > 3 && targetIdx >= firstUnpaidIdx;
   }
 
   /**

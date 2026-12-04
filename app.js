@@ -20,6 +20,7 @@
     memberReceipts: [],
     memberReceiptsLoading: false,
     memberReceiptsReqId: 0,
+    pendingGapMonth: '',
     demoReceiptsStore: [],
     currentReceipt: null
   };
@@ -403,12 +404,45 @@
     return 'status-idle';
   }
 
-  function renderSearchDropdown(query) {
+  function renderSearchItems(box, items, headerLabel) {
+    const headerHtml = headerLabel
+      ? `<div class="search-section-header">${escapeHtml(headerLabel)}</div>`
+      : '';
+    box.innerHTML = headerHtml + items
+      .map((m) => `
+        <button type="button" class="search-item" role="option" data-acct="${escapeAttr(m.accountNumber)}">
+          <div>
+            <div class="search-item-name">${escapeHtml(m.fullname)}</div>
+            <div class="search-item-meta">${escapeHtml(m.accountNumber)} · ${escapeHtml(m.dueDate)} · ${escapeHtml(m.membershipLevel)}</div>
+          </div>
+          <span class="status-pill ${statusClassFor(m.status)}">${escapeHtml(m.status)}</span>
+        </button>
+      `)
+      .join('');
+
+    box.querySelectorAll('.search-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const acct = btn.getAttribute('data-acct');
+        const found = state.members.find((x) => String(x.accountNumber) === acct);
+        if (found) selectMember(found);
+      });
+    });
+  }
+
+  function renderSearchDropdown(query, showSuggestionsWhenEmpty) {
     const box = $('search-results');
     const trimmed = String(query || '').trim();
     $('btn-clear-search').classList.toggle('hidden', trimmed.length === 0);
 
     if (!trimmed) {
+      if (showSuggestionsWhenEmpty) {
+        const suggestions = Logic.getRecentInstallSuggestions(state.members, 3);
+        if (suggestions.length) {
+          renderSearchItems(box, suggestions, 'Recent Installs');
+          box.classList.remove('hidden');
+          return;
+        }
+      }
       box.classList.add('hidden');
       box.innerHTML = '';
       return;
@@ -416,29 +450,33 @@
 
     const matches = Logic.searchMembers(state.members, trimmed, 25);
     if (!matches.length) {
-      box.innerHTML = '<div class="search-empty">No searchable member found (Free &amp; Yearly excluded).</div>';
+      box.innerHTML = '<div class="search-empty">No searchable member found.</div>';
     } else {
-      box.innerHTML = matches
-        .map((m) => `
-          <button type="button" class="search-item" role="option" data-acct="${escapeAttr(m.accountNumber)}">
-            <div>
-              <div class="search-item-name">${escapeHtml(m.fullname)}</div>
-              <div class="search-item-meta">${escapeHtml(m.accountNumber)} · ${escapeHtml(m.dueDate)} · ${escapeHtml(m.membershipLevel)}</div>
-            </div>
-            <span class="status-pill ${statusClassFor(m.status)}">${escapeHtml(m.status)}</span>
-          </button>
-        `)
-        .join('');
-
-      box.querySelectorAll('.search-item').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const acct = btn.getAttribute('data-acct');
-          const found = state.members.find((x) => String(x.accountNumber) === acct);
-          if (found) selectMember(found);
-        });
-      });
+      renderSearchItems(box, matches, '');
     }
     box.classList.remove('hidden');
+  }
+
+  function commitSelectedMonth(monthName) {
+    state.selectedMonth = monthName;
+    const lbl = $('selected-month-label');
+    lbl.textContent = state.selectedMonth;
+    lbl.classList.remove('placeholder-text');
+    $('month-confirm-modal').classList.add('hidden');
+    $('month-sheet').classList.add('hidden');
+    $('form-error').classList.add('hidden');
+    state.pendingGapMonth = '';
+    updateFormState();
+  }
+
+  function openGapConfirmModal(monthName) {
+    const yr = $('field-year').value;
+    state.pendingGapMonth = monthName;
+    const detail = state.selectedMember
+      ? state.selectedMember.fullname + ' · ' + monthName + ' ' + yr
+      : monthName + ' ' + yr;
+    $('month-confirm-detail').textContent = detail;
+    $('month-confirm-modal').classList.remove('hidden');
   }
 
   function openMonthPicker() {
@@ -455,29 +493,35 @@
     const grid = $('month-grid');
     grid.innerHTML = Logic.MONTHS.map((mo) => {
       const paid = member ? Logic.isMonthPaid(state.paidMap, member.accountNumber, yr, mo) : false;
+      const isGap = !paid && member ? Logic.isSkippedUnpaidMonth(state.paidMap, member.accountNumber, yr, mo, new Date()) : false;
       const selected = state.selectedMonth === mo;
+      const pillHtml = paid
+        ? '<span class="paid-pill">Paid</span>'
+        : isGap
+          ? '<span class="warn-pill" title="Confirm this month to Eron">!</span>'
+          : '';
       return `
         <button
           type="button"
           class="month-btn ${selected ? 'selected' : ''}"
           data-month="${mo}"
+          data-gap="${isGap ? 'true' : 'false'}"
           ${paid ? 'disabled' : ''}
         >
           <span>${mo}</span>
-          ${paid ? '<span class="paid-pill">Paid</span>' : ''}
+          ${pillHtml}
         </button>
       `;
     }).join('');
 
     grid.querySelectorAll('.month-btn:not([disabled])').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.selectedMonth = btn.getAttribute('data-month');
-        const lbl = $('selected-month-label');
-        lbl.textContent = state.selectedMonth;
-        lbl.classList.remove('placeholder-text');
-        $('month-sheet').classList.add('hidden');
-        $('form-error').classList.add('hidden');
-        updateFormState();
+        const mo = btn.getAttribute('data-month');
+        if (btn.getAttribute('data-gap') === 'true') {
+          openGapConfirmModal(mo);
+        } else {
+          commitSelectedMonth(mo);
+        }
       });
     });
 
@@ -643,12 +687,16 @@
     }
 
     const acct = String(state.selectedMember.accountNumber).trim();
-    const scoped = state.memberReceipts.filter((r) => String(r.accountNumber || '').trim() === acct);
+    const selectedYear = $('field-year') ? $('field-year').value : '';
+    const yearEl = $('history-year');
+    if (yearEl) yearEl.textContent = selectedYear;
+
+    const scoped = Logic.filterReceiptsByAccountAndYear(state.memberReceipts, acct, selectedYear);
     countEl.textContent = String(scoped.length);
     if (subEl) subEl.textContent = 'Synced with POS2_Receipts';
 
     if (!scoped.length) {
-      listEl.innerHTML = '<div class="history-empty">No receipts recorded for this account.</div>';
+      listEl.innerHTML = '<div class="history-empty">No receipts recorded for ' + escapeHtml(selectedYear || 'this account') + '.</div>';
       return;
     }
 
@@ -784,6 +832,12 @@
       }
     });
 
+    $('member-search').addEventListener('focus', () => {
+      if (!String($('member-search').value || '').trim()) {
+        renderSearchDropdown('', true);
+      }
+    });
+
     $('member-search').addEventListener('input', (e) => {
       const val = e.target.value;
       if (state.selectedMember && val !== state.selectedMember.fullname) {
@@ -800,12 +854,13 @@
         renderAccountReceipts();
         updateFormState();
       }
-      renderSearchDropdown(val);
+      renderSearchDropdown(val, true);
     });
 
     $('btn-clear-search').addEventListener('click', () => {
       clearMemberSelection();
       $('member-search').focus();
+      renderSearchDropdown('', true);
     });
 
     document.addEventListener('click', (e) => {
@@ -820,6 +875,17 @@
       if (e.target === $('month-sheet')) $('month-sheet').classList.add('hidden');
     });
 
+    $('btn-confirm-cancel').addEventListener('click', () => {
+      state.pendingGapMonth = '';
+      $('month-confirm-modal').classList.add('hidden');
+    });
+
+    $('btn-confirm-proceed').addEventListener('click', () => {
+      if (state.pendingGapMonth) {
+        commitSelectedMonth(state.pendingGapMonth);
+      }
+    });
+
     $('field-year').addEventListener('change', () => {
       const yr = $('field-year').value;
       if (
@@ -829,6 +895,7 @@
       ) {
         clearSelectedMonth();
       }
+      renderAccountReceipts();
       updateFormState();
     });
 
@@ -859,6 +926,7 @@
       sessionStorage.removeItem(SESSION_PIN_KEY);
       state.pin = '';
       $('month-sheet').classList.add('hidden');
+      $('month-confirm-modal').classList.add('hidden');
       $('receipt-modal').classList.add('hidden');
       $('search-results').classList.add('hidden');
       showPinScreen();
