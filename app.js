@@ -17,7 +17,10 @@
     selectedMember: null,
     selectedMonth: '',
     submitting: false,
-    sessionReceipts: [],
+    memberReceipts: [],
+    memberReceiptsLoading: false,
+    memberReceiptsReqId: 0,
+    demoReceiptsStore: [],
     currentReceipt: null
   };
 
@@ -89,26 +92,40 @@
       const now = new Date();
       const remarks = Logic.computeRemarks(member.dueDate, payload.month, payload.year, now);
 
+      const createdReceipt = {
+        receiptNo: state.lastReceiptNo,
+        timestamp: now.toLocaleString('en-US'),
+        accountNumber: member.accountNumber,
+        fullname: member.fullname,
+        status: member.status,
+        dueDate: member.dueDate,
+        membershipLevel: member.membershipLevel,
+        month: payload.month,
+        year: Number(payload.year),
+        modeOfPayment: 'CASH',
+        remarks: remarks,
+        receivedDate: payload.receivedDate,
+        receivedDisplay: Logic.formatReceiptDate(payload.receivedDate),
+        amount: Number(payload.amount),
+        server: member.server,
+        useremail: state.cashierEmail
+      };
+      state.demoReceiptsStore.unshift(Object.assign({ fromSheet: true }, createdReceipt));
+
       return {
         ok: true,
-        receipt: {
-          receiptNo: state.lastReceiptNo,
-          timestamp: now.toLocaleString('en-US'),
-          accountNumber: member.accountNumber,
-          fullname: member.fullname,
-          status: member.status,
-          dueDate: member.dueDate,
-          membershipLevel: member.membershipLevel,
-          month: payload.month,
-          year: Number(payload.year),
-          modeOfPayment: 'CASH',
-          remarks: remarks,
-          receivedDate: payload.receivedDate,
-          receivedDisplay: Logic.formatReceiptDate(payload.receivedDate),
-          amount: Number(payload.amount),
-          server: member.server,
-          useremail: state.cashierEmail
-        }
+        receipt: createdReceipt
+      };
+    }
+
+    if (action === 'getMemberReceipts') {
+      const acct = String(payload.accountNumber || '').trim();
+      const filtered = state.demoReceiptsStore.filter((r) => String(r.accountNumber) === acct);
+      return {
+        ok: true,
+        accountNumber: acct,
+        receipts: filtered,
+        paidByYear: (state.paidMap && state.paidMap[acct]) || {}
       };
     }
 
@@ -348,10 +365,14 @@
     }
 
     updateFormState();
+    loadMemberReceipts(member);
   }
 
   function clearMemberSelection() {
     state.selectedMember = null;
+    state.memberReceipts = [];
+    state.memberReceiptsLoading = false;
+    state.memberReceiptsReqId += 1;
     $('member-search').value = '';
     $('btn-clear-search').classList.add('hidden');
     $('search-results').classList.add('hidden');
@@ -363,6 +384,7 @@
     $('field-status-badge').textContent = 'Not Selected';
     $('field-status-badge').className = 'status-pill status-idle';
     clearSelectedMonth();
+    renderAccountReceipts();
     updateFormState();
   }
 
@@ -516,8 +538,8 @@
       const receipt = res.receipt;
       receipt.driveStatus = 'saving';
       recordLocalPaidMonth(receipt.accountNumber, receipt.year, receipt.month);
-      state.sessionReceipts.unshift(receipt);
-      renderSessionHistory();
+      state.memberReceipts.unshift(receipt);
+      renderAccountReceipts();
       openReceiptModal(receipt);
       autoUploadReceiptToDrive(receipt);
     } catch (err) {
@@ -554,27 +576,97 @@
     }
   }
 
-  function renderSessionHistory() {
-    const section = $('history-section');
-    if (!state.sessionReceipts.length) {
-      section.classList.add('hidden');
+  async function loadMemberReceipts(member) {
+    if (!member || !member.accountNumber || !state.pin) {
+      state.memberReceipts = [];
+      state.memberReceiptsLoading = false;
+      renderAccountReceipts();
       return;
     }
-    section.classList.remove('hidden');
-    $('history-count').textContent = String(state.sessionReceipts.length);
 
-    $('history-list').innerHTML = state.sessionReceipts
+    const acct = String(member.accountNumber).trim();
+    const reqId = ++state.memberReceiptsReqId;
+    state.memberReceipts = [];
+    state.memberReceiptsLoading = true;
+    renderAccountReceipts();
+
+    try {
+      const data = await callApi('getMemberReceipts', {
+        pin: state.pin,
+        accountNumber: acct
+      });
+      if (reqId !== state.memberReceiptsReqId) return;
+      if (!state.selectedMember || String(state.selectedMember.accountNumber).trim() !== acct) return;
+
+      // Sync live paid months for this member so direct sheet deletions immediately reflect
+      if (data.paidByYear && typeof data.paidByYear === 'object') {
+        state.paidMap[acct] = data.paidByYear;
+        const yr = $('field-year').value;
+        if (state.selectedMonth && Logic.isMonthPaid(state.paidMap, acct, yr, state.selectedMonth)) {
+          clearSelectedMonth();
+        }
+        updateFormState();
+      }
+
+      state.memberReceipts = Array.isArray(data.receipts) ? data.receipts : [];
+    } catch (err) {
+      if (reqId !== state.memberReceiptsReqId) return;
+      state.memberReceipts = [];
+    } finally {
+      if (reqId === state.memberReceiptsReqId) {
+        state.memberReceiptsLoading = false;
+        renderAccountReceipts();
+      }
+    }
+  }
+
+  function renderAccountReceipts() {
+    const section = $('history-section');
+    const listEl = $('history-list');
+    const countEl = $('history-count');
+    const subEl = $('history-sub');
+
+    if (!state.selectedMember) {
+      section.classList.add('hidden');
+      listEl.innerHTML = '';
+      countEl.textContent = '0';
+      return;
+    }
+
+    section.classList.remove('hidden');
+
+    if (state.memberReceiptsLoading) {
+      countEl.textContent = '...';
+      if (subEl) subEl.textContent = 'Syncing with POS2_Receipts...';
+      listEl.innerHTML = '<div class="history-empty">Syncing receipts for ' + escapeHtml(state.selectedMember.fullname) + '...</div>';
+      return;
+    }
+
+    const acct = String(state.selectedMember.accountNumber).trim();
+    const scoped = state.memberReceipts.filter((r) => String(r.accountNumber || '').trim() === acct);
+    countEl.textContent = String(scoped.length);
+    if (subEl) subEl.textContent = 'Synced with POS2_Receipts';
+
+    if (!scoped.length) {
+      listEl.innerHTML = '<div class="history-empty">No receipts recorded for this account.</div>';
+      return;
+    }
+
+    listEl.innerHTML = scoped
       .map((r, idx) => {
-        const tag = r.driveStatus === 'saved'
-          ? '<span class="history-drive-tag history-drive-saved">Drive ✓</span>'
-          : r.driveStatus === 'error'
-            ? '<span class="history-drive-tag history-drive-error">Drive Retry</span>'
-            : '<span class="history-drive-tag history-drive-saving">Saving...</span>';
+        let tag = '';
+        if (r.driveStatus === 'saved') {
+          tag = '<span class="history-drive-tag history-drive-saved">Drive ✓</span>';
+        } else if (r.driveStatus === 'error') {
+          tag = '<span class="history-drive-tag history-drive-error">Drive Retry</span>';
+        } else if (r.driveStatus === 'saving') {
+          tag = '<span class="history-drive-tag history-drive-saving">Saving...</span>';
+        }
         return `
           <button type="button" class="history-card" data-idx="${idx}">
             <div>
-              <div class="history-name">${escapeHtml(r.fullname)}${tag}</div>
-              <div class="history-meta">#${escapeHtml(r.receiptNo)} · ${escapeHtml(r.month)} ${escapeHtml(r.year)}</div>
+              <div class="history-name">#${escapeHtml(r.receiptNo)} · ${escapeHtml(r.month)} ${escapeHtml(r.year)}${tag}</div>
+              <div class="history-meta">${escapeHtml(r.receivedDisplay || r.receivedDate || '')}${r.remarks ? ' · ' + escapeHtml(r.remarks) : ''}</div>
             </div>
             <div class="history-amt">${escapeHtml(Logic.formatCurrencyPHP(r.amount))}</div>
           </button>
@@ -582,11 +674,11 @@
       })
       .join('');
 
-    $('history-list').querySelectorAll('.history-card').forEach((btn) => {
+    listEl.querySelectorAll('.history-card').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.getAttribute('data-idx'));
-        if (state.sessionReceipts[idx]) {
-          openReceiptModal(state.sessionReceipts[idx]);
+        if (scoped[idx]) {
+          openReceiptModal(scoped[idx]);
         }
       });
     });
@@ -599,7 +691,12 @@
     const retryBtn = $('btn-retry-drive');
     if (!bar || !txt || !retryBtn) return;
 
-    bar.classList.remove('drive-saving', 'drive-saved', 'drive-error');
+    if (!receipt.driveStatus) {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    bar.classList.remove('hidden', 'drive-saving', 'drive-saved', 'drive-error');
     if (receipt.driveStatus === 'saved') {
       bar.classList.add('drive-saved');
       const pathLabel = receipt.driveFolderPath || ('Receipts/' + receipt.year + '/' + receipt.month);
@@ -623,7 +720,7 @@
     receipt.driveStatus = 'saving';
     receipt.driveError = '';
     updateDriveStatusBar(receipt);
-    renderSessionHistory();
+    renderAccountReceipts();
 
     try {
       const png = Receipt.getReceiptPngBase64(receipt);
@@ -646,7 +743,7 @@
       receipt.driveError = err && err.message ? err.message : 'Upload failed.';
     } finally {
       updateDriveStatusBar(receipt);
-      renderSessionHistory();
+      renderAccountReceipts();
     }
   }
 
@@ -691,12 +788,16 @@
       const val = e.target.value;
       if (state.selectedMember && val !== state.selectedMember.fullname) {
         state.selectedMember = null;
+        state.memberReceipts = [];
+        state.memberReceiptsLoading = false;
+        state.memberReceiptsReqId += 1;
         $('field-acct').textContent = '—';
         $('field-due').textContent = '—';
         $('field-level').textContent = '—';
         $('field-server').textContent = '—';
         $('field-status-badge').textContent = 'Not Selected';
         $('field-status-badge').className = 'status-pill status-idle';
+        renderAccountReceipts();
         updateFormState();
       }
       renderSearchDropdown(val);
@@ -737,7 +838,7 @@
 
     $('btn-download-png').addEventListener('click', () => {
       if (state.currentReceipt) {
-        Receipt.downloadReceiptPng(state.currentReceipt);
+        Receipt.downloadReceiptPng(state.currentReceipt, $('receipt-preview-host'));
       }
     });
 

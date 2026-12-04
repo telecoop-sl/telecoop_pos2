@@ -234,15 +234,74 @@
     };
   }
 
-  function downloadReceiptPng(receipt) {
+  function isInAppBrowser() {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    return /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|Twitter|Snapchat/i.test(ua);
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl).split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(parts[1]);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  }
+
+  function showLongPressSaveImage(previewHostEl, dataUrl, fileName) {
+    if (!previewHostEl) return;
+    previewHostEl.innerHTML = `
+      <div class="rcpt-save-banner">
+        Press &amp; hold the receipt image below, then tap <strong>Save Image</strong>
+      </div>
+      <div class="rcpt-save-img-wrap">
+        <img src="${dataUrl}" alt="${escapeHtml(fileName)}" class="rcpt-save-img" />
+      </div>
+    `;
+  }
+
+  async function downloadReceiptPng(receipt, previewHostEl) {
     if (!receipt) return false;
     const png = getReceiptPngBase64(receipt);
+    const blob = dataUrlToBlob(png.dataUrl);
+
+    // 1. Mobile Web Share API (native iOS/Android Save Image or Send to Messenger)
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+      try {
+        const file = new File([blob], png.fileName, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'TELECOOP Receipt #' + receipt.receiptNo
+          });
+          return true;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+        // Fall through to in-app / anchor download fallback
+      }
+    }
+
+    // 2. Messenger / Facebook / Instagram in-app browsers block <a download>;
+    //    show the rendered PNG <img> so long-press -> Save Image always works.
+    if (isInAppBrowser()) {
+      showLongPressSaveImage(previewHostEl, png.dataUrl, png.fileName);
+      return true;
+    }
+
+    // 3. Standard Blob download for Desktop & regular mobile browsers
+    const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.download = png.fileName;
-    link.href = png.dataUrl;
+    link.href = blobUrl;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     return true;
   }
 
@@ -250,6 +309,7 @@
     renderReceiptPreview: renderReceiptPreview,
     buildReceiptCanvas: buildReceiptCanvas,
     getReceiptPngBase64: getReceiptPngBase64,
-    downloadReceiptPng: downloadReceiptPng
+    downloadReceiptPng: downloadReceiptPng,
+    isInAppBrowser: isInAppBrowser
   };
 })(typeof self !== 'undefined' ? self : this);

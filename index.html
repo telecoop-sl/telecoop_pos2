@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>TELECOOP POS 2 — Payment Portal</title>
-  <link rel="stylesheet" href="styles.css?v=20261205-5" />
+  <link rel="stylesheet" href="styles.css?v=20261205-7" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -228,11 +228,11 @@
           <span id="submit-label">Submit Payment &amp; Issue Receipt</span>
         </button>
 
-        <!-- Session History Drawer -->
-        <section id="history-section" class="history-section hidden" aria-label="Session Receipts">
+        <!-- Account Receipts Drawer (Live Synced to Selected Member) -->
+        <section id="history-section" class="history-section hidden" aria-label="Account Receipts">
           <div class="history-head">
-            <span class="history-title">Session Receipts (<span id="history-count">0</span>)</span>
-            <span class="history-sub">Tap any receipt to view or download</span>
+            <span class="history-title">Account Receipts (<span id="history-count">0</span>)</span>
+            <span id="history-sub" class="history-sub">Synced with POS2_Receipts</span>
           </div>
           <div id="history-list" class="history-list"></div>
         </section>
@@ -274,9 +274,9 @@
 
   </div>
 
-  <script src="config.js?v=20261205-5"></script>
-  <script src="logic.js?v=20261205-5"></script>
-  <script src="receipt.js?v=20261205-5"></script>
-  <script src="app.js?v=20261205-5"></script>
+  <script src="config.js?v=20261205-7"></script>
+  <script src="logic.js?v=20261205-7"></script>
+  <script src="receipt.js?v=20261205-7"></script>
+  <script src="app.js?v=20261205-7"></script>
 </body>
 </html>
