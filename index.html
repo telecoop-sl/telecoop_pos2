@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>TELECOOP POS 2 — Payment Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+
+    <!-- SCREEN 1: 3.5-SECOND ANIMATED SPLASH SCREEN -->
+    <section id="screen-splash" class="screen screen-splash" aria-label="Loading screen">
+      <div class="splash-top">POS TERMINAL 02</div>
+
+      <div class="splash-center">
+        <div class="splash-logo-wrap">
+          <div class="pulse-ring"></div>
+          <div class="pulse-ring pulse-ring-delay"></div>
+          <div class="splash-logo-box">
+            <svg class="splash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+          </div>
+        </div>
+        <h1 class="splash-title">TELECOOP SLNE</h1>
+        <p class="splash-subtitle">Telecommunication Service Cooperative</p>
+        <div class="splash-pill">
+          <span class="live-dot"></span>
+          <span>POS 2 — Payment Portal</span>
+        </div>
+      </div>
+
+      <div class="splash-footer">
+        <div class="progress-track">
+          <div id="splash-progress" class="progress-bar"></div>
+        </div>
+        <p id="splash-status" class="splash-status">Initializing secure connection...</p>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: 4-DIGIT CASHIER PIN PAD -->
+    <section id="screen-pin" class="screen screen-pin hidden" aria-label="Cashier PIN Lock">
+      <div class="pin-header">
+        <div class="pin-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 class="pin-title">Cashier Access</h2>
+        <p id="pin-subtitle" class="pin-subtitle">Enter 4-digit POS 2 PIN to unlock</p>
+      </div>
+
+      <div class="pin-dots-wrap">
+        <div id="pin-dots" class="pin-dots" aria-live="polite">
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+        </div>
+        <p id="pin-error" class="pin-error" role="alert"></p>
+      </div>
+
+      <div id="pin-keypad" class="pin-keypad" role="group" aria-label="PIN keypad">
+        <button type="button" class="pin-key" data-key="1">1</button>
+        <button type="button" class="pin-key" data-key="2">2</button>
+        <button type="button" class="pin-key" data-key="3">3</button>
+        <button type="button" class="pin-key" data-key="4">4</button>
+        <button type="button" class="pin-key" data-key="5">5</button>
+        <button type="button" class="pin-key" data-key="6">6</button>
+        <button type="button" class="pin-key" data-key="7">7</button>
+        <button type="button" class="pin-key" data-key="8">8</button>
+        <button type="button" class="pin-key" data-key="9">9</button>
+        <button type="button" class="pin-key pin-key-muted" data-key="clear">CLR</button>
+        <button type="button" class="pin-key" data-key="0">0</button>
+        <button type="button" class="pin-key pin-key-muted" data-key="back" aria-label="Backspace">⌫</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: MAIN PAYMENT FORM -->
+    <main id="screen-form" class="screen screen-form hidden">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <div class="brand-mark">T</div>
+          <div>
+            <div class="brand-title">TELECOOP POS 2</div>
+            <div id="cashier-label" class="brand-sub">Cash Payment Entry</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="demo-badge" class="badge badge-amber hidden">DEMO</span>
+          <span class="badge badge-emerald">CASH</span>
+          <button id="btn-refresh" type="button" class="icon-btn" title="Refresh database" aria-label="Refresh database">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button id="btn-lock" type="button" class="icon-btn" title="Lock POS" aria-label="Lock POS">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="demo-banner" class="demo-banner hidden">
+        Demo Mode active (set <code>GAS_WEB_APP_URL</code> in <code>config.js</code> for live Google Sheets sync).
+      </div>
+
+      <form id="payment-form" class="form-body" novalidate>
+        <!-- Member Search -->
+        <div class="field-group search-group">
+          <label for="member-search" class="field-label">Name / Account Number</label>
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="member-search"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Search Account No. or Fullname..."
+              class="input-control input-search"
+            />
+            <button id="btn-clear-search" type="button" class="clear-btn hidden" aria-label="Clear search">✕</button>
+          </div>
+          <div id="search-results" class="search-dropdown hidden" role="listbox" aria-label="Search results"></div>
+          <p class="field-hint">Searchable: Active, Inactive, and Caste only (Free &amp; Yearly excluded).</p>
+        </div>
+
+        <!-- Auto-filled Member Details Card -->
+        <section class="member-card" aria-label="Selected Member Details">
+          <div class="member-card-head">
+            <span class="member-card-title">Member Details</span>
+            <span id="field-status-badge" class="status-pill status-idle">Not Selected</span>
+          </div>
+          <div class="member-grid">
+            <div class="info-tile">
+              <span class="info-label">Account Number</span>
+              <span id="field-acct" class="info-value mono">—</span>
+            </div>
+            <div class="info-tile">
+              <span class="info-label">Due Date</span>
+              <span id="field-due" class="info-value accent">—</span>
+            </div>
+            <div class="info-tile info-tile-wide">
+              <div class="info-split">
+                <div>
+                  <span class="info-label">Membership Level</span>
+                  <span id="field-level" class="info-value">—</span>
+                </div>
+                <div class="text-right">
+                  <span class="info-label">Server</span>
+                  <span id="field-server" class="info-value mono">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Month & Year -->
+        <div class="row-2col">
+          <div class="col-7">
+            <label for="btn-month-picker" class="field-label">Month</label>
+            <button id="btn-month-picker" type="button" class="input-control select-btn" aria-haspopup="dialog">
+              <span id="selected-month-label" class="placeholder-text">Select month</span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+          <div class="col-5">
+            <label for="field-year" class="field-label">Year</label>
+            <select id="field-year" class="input-control select-native">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Received Date & Amount -->
+        <div class="row-2col">
+          <div class="col-6">
+            <label for="field-received-date" class="field-label">Received Date</label>
+            <input id="field-received-date" type="date" class="input-control" required />
+          </div>
+          <div class="col-6">
+            <label for="field-amount" class="field-label">Amount (₱)</label>
+            <div class="currency-wrap">
+              <span class="currency-prefix">₱</span>
+              <input
+                id="field-amount"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="1"
+                placeholder="0.00"
+                class="input-control input-currency"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto Remarks Live Preview -->
+        <div class="remarks-bar">
+          <span class="remarks-label">Auto Remarks (Backend)</span>
+          <span id="remarks-preview" class="status-pill status-idle">—</span>
+        </div>
+
+        <!-- Inline Error Alert -->
+        <div id="form-error" class="form-error hidden" role="alert"></div>
+
+        <!-- Submit Button -->
+        <button id="btn-submit" type="submit" class="btn-submit" disabled>
+          <span id="submit-spinner" class="spinner hidden" aria-hidden="true"></span>
+          <span id="submit-label">Submit Payment &amp; Issue Receipt</span>
+        </button>
+
+        <!-- Session History Drawer -->
+        <section id="history-section" class="history-section hidden" aria-label="Session Receipts">
+          <div class="history-head">
+            <span class="history-title">Session Receipts (<span id="history-count">0</span>)</span>
+            <span class="history-sub">Tap any receipt to view or download</span>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </section>
+      </form>
+    </main>
+
+    <!-- BOTTOM SHEET: CUSTOM MONTH PICKER WITH "PAID" PILLS -->
+    <div id="month-sheet" class="overlay-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="month-sheet-title">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <div>
+            <h3 id="month-sheet-title" class="sheet-title">Select Billing Month</h3>
+            <p id="month-sheet-sub" class="sheet-sub">Already paid months are disabled</p>
+          </div>
+          <button id="btn-close-month" type="button" class="sheet-close">Close</button>
+        </div>
+        <div id="month-grid" class="month-grid"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: ACKNOWLEDGEMENT RECEIPT + PNG DOWNLOAD -->
+    <div id="receipt-modal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-label="Acknowledgement Receipt">
+      <div class="receipt-dialog">
+        <div id="receipt-preview-host" class="receipt-preview-host"></div>
+        <div id="drive-status-bar" class="drive-status-bar drive-saving" aria-live="polite">
+          <span id="drive-status-text">Saving copy to Google Drive...</span>
+          <button id="btn-retry-drive" type="button" class="drive-retry-btn hidden">Retry</button>
+        </div>
+        <div class="receipt-actions">
+          <button id="btn-download-png" type="button" class="btn-action btn-cyan">
+            Download Receipt (PNG)
+          </button>
+          <button id="btn-new-payment" type="button" class="btn-action btn-dark">
+            New Payment
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="config.js"></script>
+  <script src="logic.js"></script>
+  <script src="receipt.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
