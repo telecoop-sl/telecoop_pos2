@@ -613,6 +613,7 @@ button, input, select, a, .app-shell {
 
 .input-control {
   width: 100%;
+  height: 48px;
   min-height: 48px;
   padding: 11px 13px;
   border-radius: 14px;
@@ -621,6 +622,7 @@ button, input, select, a, .app-shell {
   color: var(--text-black);
   font-family: inherit;
   font-size: 16px;
+  line-height: 24px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -877,9 +879,53 @@ button, input, select, a, .app-shell {
   color-scheme: light;
 }
 
-input[type="date"].input-control {
+.date-input-wrap {
+  width: 100%;
+  max-width: 100%;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-white);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.date-input-wrap:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.date-input-wrap input[type="date"],
+input[type="date"].date-native {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0 13px;
+  margin: 0;
+  color: var(--text-black);
   color-scheme: light;
+  font-family: inherit;
   font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.date-input-wrap input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+  width: 100%;
 }
 
 .currency-wrap {
